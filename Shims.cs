@@ -1,9 +1,9 @@
 global using Random = System.Random;
 global using Object = UnityEngine.Object;
 global using Logger = BepInEx.Logging.Logger;
-global using ImmersiveMusic.Shim;
+global using AoenMusicPlayer.Shim;
 
-namespace ImmersiveMusic.Shim;
+namespace AoenMusicPlayer.Shim;
 
 // .NET Framework 的 string.Split 没有 (char, StringSplitOptions) 重载
 internal static class StringCompat

@@ -2,8 +2,6 @@
 
 在 **PEAK** 里听歌的 BepInEx 插件：支持网易云音乐、QQ 音乐、酷狗音乐；逐字 3D 歌词漂浮在山间或贴在岩壁上，联机时还能把歌分享给队友。
 
-> 基于 NCC 沉浸式音乐 ImmersiveMusic 0.2.5 重建并继续维护，插件 GUID 保持 `com.ncc.immersivemusic`，旧配置和存档不受影响。
-
 ## 功能
 
 - **三大音源**：网易云音乐、QQ 音乐、酷狗音乐；扫码登录、搜索、歌单、每日推荐
@@ -23,11 +21,11 @@
 ## 使用方式
 
 1. 安装 **BepInEx 5**（PEAK 的 BepInExPack）
-2. 从 [Releases](../../releases) 下载，或自行编译后，把 `ImmersiveMusic.dll` 放进：
+2. 从 [Releases](../../releases) 下载，或自行编译后，把 `AoenMusicPlayer.dll` 放进：
    ```
    PEAK/BepInEx/plugins/AoenMusicPlayer/
    ```
-   如果保留了旧版文件夹，`ImmersiveMusic.Bridge.exe`、`icon.png`、`manifest.json` 一起放在同一目录即可
+   如果保留了旧版文件夹，`AoenMusicPlayer.Bridge.exe`、`icon.png`、`manifest.json` 一起放在同一目录即可
 3. 启动游戏，按 **M** 打开播放器
 4. 在面板里扫码登录网易云 / QQ 音乐 / 酷狗，然后搜索或选择歌单播放
 
@@ -51,15 +49,15 @@ dotnet build -c Release
 ```
 
 - 所有 Unity / BepInEx 引用来自 csproj 里的 `GameDir`，默认 `F:\SteamLibrary\steamapps\common\PEAK`，按自己的路径修改
-- 编译后会尝试自动覆盖 `BepInEx\plugins\AoenMusicPlayer\ImmersiveMusic.dll`；游戏运行时先退出，或加 `-p:SkipDeploy=true`
+- 编译后会尝试自动覆盖 `BepInEx\plugins\AoenMusicPlayer\AoenMusicPlayer.dll`；游戏运行时先退出，或加 `-p:SkipDeploy=true`
 - 反编译兼容层在 `Shims.cs`，构建细节见源码注释
 
 ## 项目结构
 
 ```
-ImmersiveMusic.Core/        网络、音源、歌词解析
-ImmersiveMusic.UnityLayer/  世界内歌词、播放器
-ImmersiveMusic.Peak/        BepInEx 入口、面板、联机
+AoenMusicPlayer.Core/        网络、音源、歌词解析
+AoenMusicPlayer.UnityLayer/  世界内歌词、播放器
+AoenMusicPlayer.Peak/        BepInEx 入口、面板、联机
 Shims.cs                    反编译重建的编译兼容层
 ```
 
