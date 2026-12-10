@@ -1,12 +1,15 @@
 using System;
 using System.Collections.Generic;
 using System.Text;
+using AoenMusicPlayer.Peak;
 using UnityEngine;
 
 namespace AoenMusicPlayer.UnityLayer;
 
 public class LyricPlacer
 {
+	private static bool WallPullOn => Plugin.WallPull == null || Plugin.WallPull.Value;
+
 	private readonly ILyricWorld world;
 
 	public PlacerSettings S;
@@ -140,7 +143,9 @@ public class LyricPlacer
 			Ray val = camera.ViewportPointToRay(new Vector3(num7, num8, 0f));
 			float num9 = Mathf.Min(0.35f, LineHeightAt(S.PreferredDistance) * 0.6f);
 			float num10 = S.PreferredDistance;
-			if (Physics.SphereCast(val.origin + val.direction * 0.2f, num9, val.direction, out val2, S.PreferredDistance + 1f, obstacleMask, (QueryTriggerInteraction)1))
+			// 贴墙拉近开着时不再在放置阶段把歌词提前压到墙前，
+			// 让「漂浮距离」真正决定放置距离，挡墙由每帧的拉近逻辑处理。
+			if (!WallPullOn && Physics.SphereCast(val.origin + val.direction * 0.2f, num9, val.direction, out val2, S.PreferredDistance + 1f, obstacleMask, (QueryTriggerInteraction)1))
 			{
 				num10 = val2.distance + 0.2f - 0.6f;
 			}

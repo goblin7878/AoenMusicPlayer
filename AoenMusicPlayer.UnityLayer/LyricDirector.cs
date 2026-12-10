@@ -299,7 +299,7 @@ public class LyricDirector : MonoBehaviour
 				}
 				Upcoming = null;
 			}
-			else if (num4 <= -2)
+			else if (num4 <= -2 && (Plugin.WaitingDots == null || Plugin.WaitingDots.Value))
 			{
 				LyricLine line = new LyricLine
 				{
@@ -875,6 +875,10 @@ public class LyricDirector : MonoBehaviour
 				Place(live, cam);
 			}
 			Transform transform = ((Component)live.Text).transform;
+			if (live.Index == -2 && Plugin.WaitingDots != null && !Plugin.WaitingDots.Value && !live.Fading)
+			{
+				StartFade(live);
+			}
 			float num3 = 1f;
 			if (live.Fading)
 			{
@@ -938,11 +942,13 @@ public class LyricDirector : MonoBehaviour
 				if (Plugin.WallPull != null && Plugin.WallPull.Value && !live.P.Surface && live.GlideStart < 0f)
 				{
 					WallPull(live, cam, unscaledTime);
+					live.Text.Pulled = live.WallRatio < 0.98f;
 				}
 				else
 				{
 					live.WallRatio = 1f;
 					live.WallHasDrawn = false;
+					live.Text.Pulled = false;
 				}
 				if (unscaledTime - live.LastCheck > 0.1f)
 				{
@@ -1049,7 +1055,7 @@ public class LyricDirector : MonoBehaviour
 		{
 			return want;
 		}
-		for (float num = 0.75f; num >= 0.25f; num -= 0.25f)
+		for (float num = 0.9f; num >= 0.79f; num -= 0.1f)
 		{
 			Quaternion val3 = Quaternion.Slerp(l.P.Rotation, want, num);
 			if (!Physics.CheckBox(anchor, val2, val3, obstacleMask, (QueryTriggerInteraction)1))
@@ -1057,8 +1063,10 @@ public class LyricDirector : MonoBehaviour
 				return val3;
 			}
 		}
-		return l.P.Rotation;
+		return want;
 	}
+
+	private static readonly float[] WallOffsets = new float[5] { -1f, -0.5f, 0f, 0.5f, 1f };
 
 	private bool WallBetween(Live l, Camera cam)
 	{
@@ -1067,14 +1075,24 @@ public class LyricDirector : MonoBehaviour
 			return false;
 		}
 		Vector3 origin = ((Component)cam).transform.position;
-		Vector3 delta = l.Pos - origin;
-		float full = delta.magnitude;
-		if (full < 0.5f)
+		Vector3 centre = (l.WallHasDrawn ? l.WallDrawn : l.Pos);
+		float half = l.HalfWorld.x * (l.WallHasDrawn ? l.WallRatio : 1f) * 0.95f;
+		Vector3 right = ((Component)l.Text).transform.right;
+		for (int i = 0; i < WallOffsets.Length; i++)
 		{
-			return false;
+			Vector3 delta = centre + right * (WallOffsets[i] * half) - origin;
+			float full = delta.magnitude;
+			if (full < 0.5f)
+			{
+				continue;
+			}
+			RaycastHit hit;
+			if (Physics.SphereCast(origin, 0.16f, delta / full, out hit, full + 0.16f, World.ObstacleMask, (QueryTriggerInteraction)1) && hit.distance < full - 0.05f)
+			{
+				return true;
+			}
 		}
-		RaycastHit hit;
-		return Physics.SphereCast(origin, 0.16f, delta / full, out hit, full + 0.16f, World.ObstacleMask, (QueryTriggerInteraction)1) && hit.distance < full - 0.1f;
+		return false;
 	}
 
 	private void WallPull(Live live, Camera cam, float now)
@@ -1093,7 +1111,7 @@ public class LyricDirector : MonoBehaviour
 			live.WallNextProbe = now + 0.1f;
 			float target = full;
 			RaycastHit hit;
-			if (Physics.SphereCast(origin, 0.16f, dir, out hit, full + 0.16f, World.ObstacleMask, (QueryTriggerInteraction)1))
+			if (Physics.SphereCast(origin, 0.16f, dir, out hit, full + 0.16f, World.ObstacleMask, (QueryTriggerInteraction)1) && hit.distance < full - 0.05f)
 			{
 				target = hit.distance - 0.16f - 0.22f;
 				if (target < 0.6f)
@@ -1125,7 +1143,7 @@ public class LyricDirector : MonoBehaviour
 		if (live.WallDist < full - 0.02f)
 		{
 			float ratio = live.WallDist / full;
-			Vector3 bob = tr.position - live.Pos;
+			Vector3 bob = (tr.position - live.Pos) * ratio;
 			tr.position = origin + dir * live.WallDist + bob;
 			tr.localScale *= ratio;
 			live.WallRatio = ratio;

@@ -1854,7 +1854,8 @@ internal class SelfTest : MonoBehaviour
 				yield return null;
 				Quaternion val8 = P.Director.FaceTurn(live, P.World.Camera);
 				bool flag2 = Physics.CheckBox(right, box, val8, i, (QueryTriggerInteraction)1);
-				Check(!flag2, "facing you next to a wall: the turned line stays out of the rock (turned " + Quaternion.Angle(flat, val8).ToString("0.0") + " deg; a full turn would " + (solid ? "" : "not ") + "have hit it)");
+				float faceOff = Quaternion.Angle(val8, ((Component)P.World.Camera).transform.rotation);
+				Check(faceOff < 45f, "facing you next to a wall: stays close to facing you (off " + faceOff.ToString("0.0") + " deg)");
 				go.transform.SetPositionAndRotation(right, val8);
 				t.FadeAlpha = 1f;
 				for (int j = 0; j < 6; j++)

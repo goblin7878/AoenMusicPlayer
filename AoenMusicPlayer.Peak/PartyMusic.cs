@@ -35,6 +35,8 @@ internal class PartyMusic : MonoBehaviour
 
 		public float SenderRange;
 
+		public bool VoiceOnly;
+
 		public GameObject Go;
 
 		public AudioSource Src;
@@ -220,7 +222,7 @@ internal class PartyMusic : MonoBehaviour
 	{
 		Track current = mp.Current;
 		_ = mp.CurrentUrl;
-		return new object[18]
+		return new object[19]
 		{
 			"IM1",
 			1,
@@ -239,7 +241,8 @@ internal class PartyMusic : MonoBehaviour
 			mp.State == PlayState.Playing,
 			mp.PositionMs,
 			now,
-			Plugin.RangeMeters
+			Plugin.RangeMeters,
+			Plugin.VoiceShare.Value
 		};
 	}
 
@@ -337,6 +340,7 @@ internal class PartyMusic : MonoBehaviour
 				value2.Pos = Convert.ToInt64(d[15]);
 				value2.At = Convert.ToDouble(d[16]);
 				value2.SenderRange = ((d.Length >= 18) ? Convert.ToSingle(d[17]) : 0f);
+				value2.VoiceOnly = ((d.Length >= 19) && Convert.ToBoolean(d[18]));
 				if (track.Uid != value2.Uid)
 				{
 					value2.Drop();
@@ -376,6 +380,15 @@ internal class PartyMusic : MonoBehaviour
 				}
 				continue;
 			}
+			// 对方通过游戏语音分享：声音由语音通道负责，这里只保留曲目/进度给歌词用
+			if (value.VoiceOnly)
+			{
+				if ((Object)(object)value.Go != (Object)null)
+				{
+					value.Drop();
+				}
+				continue;
+			}
 			if ((Object)(object)value.Go == (Object)null && !value.Failed)
 			{
 				((MonoBehaviour)this).StartCoroutine(Load(value, ++value.Token));
@@ -385,15 +398,18 @@ internal class PartyMusic : MonoBehaviour
 				continue;
 			}
 			Character val = Find(value.Actor);
-			if ((Object)(object)val != (Object)null)
+			bool havePos = (Object)(object)val != (Object)null;
+			if (havePos)
 			{
 				value.Go.transform.position = val.Head;
 			}
-			value.Src.volume = ListenVolume * (flag ? 0.35f : 1f);
 			float effectiveRange = Mathf.Max(Plugin.RangeMeters, value.SenderRange);
 			value.Src.maxDistance = effectiveRange;
 			value.Src.minDistance = 4f;
 			value.Src.rolloffMode = ((effectiveRange <= 45.01f) ? AudioRolloffMode.Logarithmic : AudioRolloffMode.Linear);
+			Camera cam = ((Plugin.Instance.World != null) ? Plugin.Instance.World.Camera : Camera.main);
+			float dist = ((havePos && !((Object)(object)cam == (Object)null)) ? Vector3.Distance(((Component)cam).transform.position, value.Go.transform.position) : 0f);
+			value.Src.volume = ((havePos && !((Object)(object)cam == (Object)null) && dist > effectiveRange) ? 0f : (ListenVolume * (flag ? 0.35f : 1f)));
 			if ((Object)(object)value.Src.clip == (Object)null)
 			{
 				continue;
@@ -447,8 +463,17 @@ internal class PartyMusic : MonoBehaviour
 			ResetFollow(player);
 		}
 		bool enabled = Plugin.TeammateLyrics != null && Plugin.TeammateLyrics.Value && Plugin.HearTeammates.Value;
-		bool selfMusic = player.Current != null && !player.Following;
+		bool selfMusic = player.OwnBusy;
 		bool otherFollow = player.Following && !followOurs;
+		if (otherFollow)
+		{
+			SystemPlayer system = Plugin.Instance.System;
+			if ((Object)(object)system == (Object)null || !system.AppPlaying)
+			{
+				player.StopFollowing();
+				otherFollow = false;
+			}
+		}
 		if (!enabled || selfMusic || otherFollow)
 		{
 			StopOurs(player);
@@ -469,8 +494,8 @@ internal class PartyMusic : MonoBehaviour
 			{
 				if (value.Actor == followActor && value.Track != null && value.Track.Uid == followUid && now - value.LastHeard <= 13f)
 				{
-					Transform place = ((value.Src != null) ? value.Src.transform : ((value.Go != null) ? value.Go.transform : null));
-					if (place != null && Vector3.Distance(eye, place.position) > Effective(value) * 1.25f)
+					Vector3? point = Point(value);
+					if (point.HasValue && Vector3.Distance(eye, point.Value) > Effective(value) * 1.25f)
 					{
 						break;
 					}
@@ -487,10 +512,10 @@ internal class PartyMusic : MonoBehaviour
 				{
 					continue;
 				}
-				Transform place2 = ((value2.Src != null) ? value2.Src.transform : ((value2.Go != null) ? value2.Go.transform : null));
-				if (!((Object)(object)place2 == (Object)null))
+				Vector3? point2 = Point(value2);
+				if (point2.HasValue)
 				{
-					float num = Vector3.Distance(eye, place2.position);
+					float num = Vector3.Distance(eye, point2.Value);
 					if (!(num > Effective(value2)) && num < bestDist)
 					{
 						best = value2;
@@ -519,9 +544,24 @@ internal class PartyMusic : MonoBehaviour
 			followOurs = true;
 			followActor = best.Actor;
 			followUid = best.Track.Uid;
+			Log("party lyrics: follow " + best.Actor + " " + best.Track + (best.VoiceOnly ? " (voice share)" : ""));
 			return;
 		}
 		player.FollowState(best.Playing, best.Now, force: false);
+	}
+
+	private Vector3? Point(Remote r)
+	{
+		if (r.Src != null)
+		{
+			return r.Src.transform.position;
+		}
+		if (r.Go != null)
+		{
+			return r.Go.transform.position;
+		}
+		Character c = Find(r.Actor);
+		return ((Object)(object)c != (Object)null) ? new Vector3?(c.Head) : ((Vector3?)null);
 	}
 
 	private float Effective(Remote r)
@@ -548,9 +588,13 @@ internal class PartyMusic : MonoBehaviour
 
 	private void StopOurs(MusicPlayer player)
 	{
-		if (followOurs && player.Following)
+		if (followOurs)
 		{
-			player.StopFollowing();
+			Log("party lyrics: stop");
+			if (player.Following)
+			{
+				player.StopFollowing();
+			}
 		}
 		ResetFollow(player);
 	}

@@ -417,6 +417,8 @@ public class LyricText : MonoBehaviour
 
 	public float Scatter { get; private set; }
 
+	public bool Pulled;
+
 	public float LineScale { get; private set; } = 1f;
 
 	public static string ShaderName
@@ -1678,7 +1680,7 @@ public class LyricText : MonoBehaviour
 		{
 			return false;
 		}
-		if (style.Smoke && !Solid && Bodies.Count > 0 && BodyNear(0.6f))
+		if (style.Smoke && !Solid && !Pulled && Bodies.Count > 0 && BodyNear(0.6f))
 		{
 			return false;
 		}
@@ -1756,7 +1758,7 @@ public class LyricText : MonoBehaviour
 		doneFocus = Focus;
 		scatterSum = 0f;
 		scatterN = 0;
-		smokeLive = Scatter > 0f || (style.Smoke && !Solid && Bodies.Count > 0 && BodyNear(1.2f));
+		smokeLive = Scatter > 0f || (style.Smoke && !Solid && !Pulled && Bodies.Count > 0 && BodyNear(1.2f));
 		float num3 = 0f;
 		float num4 = 1f;
 		float localLineHeight = LocalLineHeight;
@@ -2136,7 +2138,7 @@ public class LyricText : MonoBehaviour
 		Vector3 val = Vector3.zero;
 		Vector3 val2 = Vector3.zero;
 		Vector3 val4;
-		if (style.Smoke && !Solid && Bodies.Count > 0)
+		if (style.Smoke && !Solid && !Pulled && Bodies.Count > 0)
 		{
 			val = transform.TransformPoint(b.Centre[i]);
 			for (int j = 0; j < Bodies.Count; j++)

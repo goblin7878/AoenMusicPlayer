@@ -621,6 +621,7 @@ public class Plugin : BaseUnityPlugin
 		PlacerSettings s = Director.Placer.S;
 		s.LineAngle = LyricSize.Value * styleProfile.Size;
 		s.PreferredDistance = LyricDistance.Value;
+		Jobs.Log("settings: float distance " + LyricDistance.Value.ToString("0.#") + " m");
 		s.AllowSurface = SurfaceLyrics.Value;
 		LyricStyle style = Director.Style;
 		style.Smoke = Smoke.Value;
@@ -750,7 +751,7 @@ public class Plugin : BaseUnityPlugin
 		}
 		if ((Object)(object)Party != (Object)null)
 		{
-			Party.Share = ShareMusic.Value && !VoiceShare.Value;
+			Party.Share = ShareMusic.Value || VoiceShare.Value;
 			Party.Listen = HearTeammates.Value;
 			Party.ListenVolume = TeammateVolume.Value;
 		}

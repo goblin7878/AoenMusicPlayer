@@ -6943,7 +6943,7 @@ internal class PlayerPanel : MonoBehaviour
 			T("很大", "very high")
 		});
 		AddSetting(T("听队友的歌", "Hear teammates"), T("队友放歌时从他们身上传出；你自己放歌时队友的会压低", "Their songs come from their characters; quieter while you play your own"), Plugin.HearTeammates);
-		AddCycle<TeammateRange>(T("队友歌声距离", "Teammate music range"), T("队友的歌最多多远还能听到；也决定你的歌能传多远", "How far teammate songs carry, in both directions"), Plugin.PartyRange, "45m", "100m", "200m", "300m", T("全图", "All"));
+		AddCycle<TeammateRange>(T("队友歌声距离", "Teammate music range"), T("队友的歌最多多远还能听到；也决定你的歌能传多远。通过游戏语音分享时，距离由游戏语音决定", "How far teammate songs carry, in both directions. Voice-chat sharing uses the game's own voice range"), Plugin.PartyRange, "45m", "100m", "200m", "300m", T("全图", "All"));
 		AddSetting(T("同步队友歌词", "Teammate lyrics"), T("自己没放歌时，显示队友正在放的歌的歌词", "Show lyrics for a teammate's song while you are not playing your own"), Plugin.TeammateLyrics);
 		Group(T("电脑播放器", "PC players"));
 		AddSetting(T("监听任何程序", "Any program"), T("浏览器、视频播放器也算（默认只认音乐软件）", "Browsers and video players too (music apps only by default)"), Plugin.FollowAnyApp);
