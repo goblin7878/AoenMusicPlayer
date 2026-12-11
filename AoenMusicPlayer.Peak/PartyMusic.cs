@@ -195,6 +195,8 @@ internal class PartyMusic : MonoBehaviour
 		{
 			if (sharing)
 			{
+				string why = (!Share) ? "share off" : (player == null ? "no player" : (player.Following ? "following" : (player.Current == null ? "no track" : (player.CurrentUrl == null ? "no url" : "not playing"))));
+				Log("party share: stop (" + why + ")");
 				Raise(new object[2] { "IM1", 0 });
 				sharing = false;
 				sentUid = "";
@@ -208,6 +210,10 @@ internal class PartyMusic : MonoBehaviour
 		long num = (sentPlaying ? (sentPos + (long)((time - sentAt) * 1000.0)) : sentPos);
 		if (current.Uid != sentUid || flag != sentPlaying || Math.Abs(positionMs - num) > 1500 || !(Time.unscaledTime < nextBeat))
 		{
+			if (current.Uid != sentUid)
+			{
+				Log("party share: " + current);
+			}
 			Raise(Payload(player, time));
 			sharing = true;
 			sentUid = current.Uid;
@@ -463,7 +469,8 @@ internal class PartyMusic : MonoBehaviour
 			ResetFollow(player);
 		}
 		bool enabled = Plugin.TeammateLyrics != null && Plugin.TeammateLyrics.Value && Plugin.HearTeammates.Value;
-		bool selfMusic = player.OwnBusy;
+		// 自己有歌（包括暂停）或正在加载/播放时，不自动跟随队友，避免把本地播放器抢走
+		bool selfMusic = player.Current != null || player.OwnBusy;
 		bool otherFollow = player.Following && !followOurs;
 		if (otherFollow)
 		{

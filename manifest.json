@@ -1,6 +1,6 @@
 {
   "name": "AoenMusicPlayer",
-  "version_number": "1.0.0",
+  "version_number": "1.0.1",
   "website_url": "https://github.com/goblin7878/AoenMusicPlayer",
   "description": "奥恩音乐播放器：在 PEAK 里听网易云 / QQ 音乐 / 酷狗，逐字 3D 歌词漂浮或贴岩壁，贴墙自动拉近、始终面向你；支持音质选择、队友歌声距离和队友歌词同步。In-game music player with word-by-word 3D lyrics, wall pull-in, audio quality and multiplayer lyric sync.",
   "dependencies": [

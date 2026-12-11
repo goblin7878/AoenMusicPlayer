@@ -191,7 +191,7 @@ internal class SelfTest : MonoBehaviour
 			}
 			return num;
 		}
-		Check(text.StartsWith("奥恩音乐播放器 1.0.0"), "header line first");
+		Check(text.StartsWith("奥恩音乐播放器 1.0.1"), "header line first");
 		Check(Count("im-logtest mod line") == 1, "the mod's own line is kept");
 		Check(Count("im-logtest unity error without the mod's name") == 1, "a Unity error is kept even without the mod's name");
 		Check(Count("im-logtest uncaught exception") >= 1 && text.IndexOf("SelfTest", text.IndexOf("im-logtest uncaught exception", StringComparison.Ordinal), StringComparison.Ordinal) > 0, "an uncaught exception is kept with where it came from");

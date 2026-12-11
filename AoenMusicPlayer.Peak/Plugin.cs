@@ -33,14 +33,14 @@ public enum AudioQuality
 	Max
 }
 
-[BepInPlugin("com.ncc.immersivemusic", "奥恩音乐播放器", "1.0.0")]
+[BepInPlugin("com.ncc.immersivemusic", "奥恩音乐播放器", "1.0.1")]
 public class Plugin : BaseUnityPlugin
 {
 	public const string Guid = "com.ncc.immersivemusic";
 
 	public const string Name = "奥恩音乐播放器";
 
-	public const string Version = "1.0.0";
+	public const string Version = "1.0.1";
 
 	internal static Plugin Instance;
 
@@ -350,7 +350,7 @@ public class Plugin : BaseUnityPlugin
 		//IL_08e3: Expected Obj, but got Unknown
 		//IL_0c4d: Unknown result type (might be due to invalid IL or missing references)
 		Instance = this;
-		sessionLog = SessionLog.Start(this.Logger.SourceName, "奥恩音乐播放器 1.0.0, PEAK " + Application.version + ", Unity " + Application.unityVersion + ", " + SystemInfo.operatingSystem + ", started " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
+		sessionLog = SessionLog.Start(this.Logger.SourceName, "奥恩音乐播放器 1.0.1, PEAK " + Application.version + ", Unity " + Application.unityVersion + ", " + SystemInfo.operatingSystem + ", started " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
 		Language = this.Config.Bind<TextLanguage>("0. 通用 / General", "语言 / Language", TextLanguage.Auto, "Auto = 跟随游戏语言 / follow the game.");
 		PanelKey = this.Config.Bind<KeyCode>("1. 按键 / Keys", "打开播放器 / Open Player", (KeyCode)109, "打开 / 关闭播放器面板。Open / close the player panel.");
 		PlayPauseKey = this.Config.Bind<KeyCode>("1. 按键 / Keys", "播放暂停 / Play Pause", (KeyCode)0, "None = 不设。");
@@ -516,7 +516,7 @@ public class Plugin : BaseUnityPlugin
 		}
 		Probe.Status = StatusForProbe;
 		SelfTest.MaybeStart(this);
-		this.Logger.LogInfo((object)("奥恩音乐播放器 1.0.0 loaded" + (Client.LoggedIn ? " (logged in)" : "")));
+		this.Logger.LogInfo((object)("奥恩音乐播放器 1.0.1 loaded" + (Client.LoggedIn ? " (logged in)" : "")));
 	}
 
 	private string AccountDir()
