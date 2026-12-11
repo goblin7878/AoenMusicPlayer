@@ -2922,15 +2922,20 @@ internal class PlayerPanel : MonoBehaviour
 		{
 			mp.Next();
 		});
-		Pill((Transform)(object)val, T("停止", "Stop"), num + 86f, 20f, 62f, 30f, on: false, () =>
+		Pill((Transform)(object)val, T("听队友歌", "Teammate"), num + 82f, 20f, 84f, 30f, on: false, () =>
 		{
+			if (mp.Following && Plugin.IsTeammateApp(mp.FollowApp))
+			{
+				return;
+			}
 			if (mp.Following)
 			{
 				mp.StopFollowing();
 			}
-			else
+			mp.Stop();
+			if (Plugin.Instance.Party != null && !Plugin.Instance.Party.AnyPlaying)
 			{
-				mp.Stop();
+				Toast(T("队友现在没有在放歌", "No teammate is playing right now"), null, null);
 			}
 			RefreshHeader();
 			if (tab == 5)

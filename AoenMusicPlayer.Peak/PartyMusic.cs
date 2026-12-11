@@ -137,6 +137,22 @@ internal class PartyMusic : MonoBehaviour
 		}
 	}
 
+	internal bool AnyPlaying
+	{
+		get
+		{
+			float now = Time.unscaledTime;
+			foreach (Remote value in remotes.Values)
+			{
+				if (value.Track != null && value.Playing && now - value.LastHeard <= 13f)
+				{
+					return true;
+				}
+			}
+			return false;
+		}
+	}
+
 	private void OnEnable()
 	{
 	}
