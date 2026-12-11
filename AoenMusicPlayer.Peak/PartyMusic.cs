@@ -633,7 +633,8 @@ internal class PartyMusic : MonoBehaviour
 	{
 		if (savedQueue != null)
 		{
-			if (player.Queue.Count == 0)
+			// 玩家已经开始加载/播放自己的歌时不要覆盖他的队列
+			if (player != null && !player.OwnBusy && player.Queue.Count == 0)
 			{
 				player.RestoreQueue(savedQueue, savedIndex);
 			}
