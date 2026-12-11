@@ -2922,6 +2922,22 @@ internal class PlayerPanel : MonoBehaviour
 		{
 			mp.Next();
 		});
+		Pill((Transform)(object)val, T("停止", "Stop"), num + 86f, 20f, 62f, 30f, on: false, () =>
+		{
+			if (mp.Following)
+			{
+				mp.StopFollowing();
+			}
+			else
+			{
+				mp.Stop();
+			}
+			RefreshHeader();
+			if (tab == 5)
+			{
+				ShowNow();
+			}
+		}, 13f);
 		npTime = Label((Transform)(object)val, "0:00", num - 290f, 70f, 54f, 13f, Faded, (TextAlignmentOptions)4100);
 		seekBar = Bar((Transform)(object)val, new Vector2(0f, 1f), new Vector2(num, -82f), new Vector2(460f, 24f), 4f, out npFill, out npKnob);
 		seekBar.Released = (float v) =>
