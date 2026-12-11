@@ -492,8 +492,8 @@ internal class PartyMusic : MonoBehaviour
 			ResetFollow(player);
 		}
 		bool enabled = Plugin.TeammateLyrics != null && Plugin.TeammateLyrics.Value && Plugin.HearTeammates.Value;
-		// 自己有歌（包括暂停）或正在加载/播放时，不自动跟随队友，避免把本地播放器抢走
-		bool selfMusic = player.Current != null || player.OwnBusy;
+		// 本地有歌（含暂停）时不跟随；但正在跟随队友时 Current 是对方的歌，不能算本地有歌
+		bool selfMusic = !player.Following && (player.Current != null || player.OwnBusy);
 		bool otherFollow = player.Following && !followOurs;
 		if (otherFollow)
 		{
