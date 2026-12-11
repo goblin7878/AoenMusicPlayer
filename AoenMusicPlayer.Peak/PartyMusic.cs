@@ -464,6 +464,13 @@ internal class PartyMusic : MonoBehaviour
 		{
 			return;
 		}
+		// 死亡观战时不自动跟随队友，避免播放器被存活玩家的歌接管
+		Character local = Character.localCharacter;
+		if ((Object)(object)local != (Object)null && (Object)(object)local.data != (Object)null && local.data.dead)
+		{
+			StopOurs(player);
+			return;
+		}
 		if (followOurs && (!player.Following || !Plugin.IsTeammateApp(player.FollowApp)))
 		{
 			ResetFollow(player);
