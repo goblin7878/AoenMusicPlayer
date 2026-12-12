@@ -32,6 +32,10 @@ public class MusicPlayer : MonoBehaviour
 
 	private long clipOffsetMs;
 
+	private bool holdAfterLoad;
+
+	private long holdPosMs;
+
 	private float playingSince;
 
 	private readonly Random rng = new Random();
@@ -491,6 +495,8 @@ public class MusicPlayer : MonoBehaviour
 
 	public void PlayIndex(int index)
 	{
+		holdAfterLoad = false;
+		holdPosMs = 0L;
 		if (Queue.Count == 0)
 		{
 			return;
@@ -511,6 +517,25 @@ public class MusicPlayer : MonoBehaviour
 			((MonoBehaviour)this).StopAllCoroutines();
 			loadStartedAt = Time.unscaledTime;
 			((MonoBehaviour)this).StartCoroutine(Load(track, ++token));
+		}
+	}
+
+	// 恢复队列并加载指定歌曲，加载完成后停在给定进度（不自动播放）
+	public void RestoreAndHold(List<Track> queue, int index, long posMs)
+	{
+		if (queue == null || index < 0 || index >= queue.Count)
+		{
+			return;
+		}
+		Stop();
+		RestoreQueue(queue, index);
+		PlayIndex(index);
+		holdAfterLoad = true;
+		holdPosMs = Math.Max(0L, posMs);
+		if (Current == null)
+		{
+			Current = Queue[Index];
+			State = PlayState.Loading;
 		}
 	}
 
@@ -884,9 +909,23 @@ public class MusicPlayer : MonoBehaviour
 			src.outputAudioMixerGroup = MixerGroup();
 			src.clip = clip;
 			clipOffsetMs = (url.Trial ? url.TrialStartMs : 0);
-			src.Play();
-			playingSince = Time.unscaledTime;
-			State = PlayState.Playing;
+			if (holdAfterLoad)
+			{
+				holdAfterLoad = false;
+				float holdSec = Mathf.Clamp((float)holdPosMs / 1000f, 0f, Mathf.Max(0f, clip.length - 0.02f));
+				// 先真正开始播放再定位、暂停，否则 AudioSource 仍处于 Stopped，点播放不会有反应
+				src.Play();
+				src.time = holdSec;
+				src.Pause();
+				playingSince = Time.unscaledTime;
+				State = PlayState.Paused;
+			}
+			else
+			{
+				src.Play();
+				playingSince = Time.unscaledTime;
+				State = PlayState.Playing;
+			}
 			MusicPlayer musicPlayer = this;
 			string message;
 			if (url.Trial)

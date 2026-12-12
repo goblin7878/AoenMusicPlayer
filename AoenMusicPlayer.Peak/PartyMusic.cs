@@ -93,6 +93,8 @@ internal class PartyMusic : MonoBehaviour
 
 	private bool followOurs;
 
+	private int preferredActor = -1;
+
 	private int followActor = -1;
 
 	private string followUid = "";
@@ -100,6 +102,10 @@ internal class PartyMusic : MonoBehaviour
 	private List<Track> savedQueue;
 
 	private int savedIndex = -1;
+
+	private Track savedTrack;
+
+	private long savedPosMs;
 
 	internal Action<string> Log = (string s) =>
 	{
@@ -151,6 +157,79 @@ internal class PartyMusic : MonoBehaviour
 			}
 			return false;
 		}
+	}
+
+	internal sealed class TeammateOption
+	{
+		public int Actor;
+
+		public string Name = "";
+
+		public string Song = "";
+
+		public bool HasSong;
+
+		public bool Paused;
+	}
+
+	internal List<TeammateOption> Options()
+	{
+		List<TeammateOption> list = new List<TeammateOption>();
+		try
+		{
+			Photon.Realtime.Player local = PhotonNetwork.LocalPlayer;
+			Photon.Realtime.Player[] players = PhotonNetwork.PlayerList;
+			if (players != null)
+			{
+				foreach (Photon.Realtime.Player p in players)
+				{
+					if (p == null || (local != null && p.ActorNumber == local.ActorNumber))
+					{
+						continue;
+					}
+					TeammateOption option = new TeammateOption
+					{
+						Actor = p.ActorNumber,
+						Name = (string.IsNullOrEmpty(p.NickName) ? (Plugin.T("队友", "Teammate") + " " + p.ActorNumber) : p.NickName)
+					};
+					Remote r;
+					if (remotes.TryGetValue(p.ActorNumber, out r) && r.Track != null && Time.unscaledTime - r.LastHeard <= 13f)
+					{
+						option.HasSong = true;
+						option.Paused = !r.Playing;
+						option.Song = r.Track.Name;
+						if (!string.IsNullOrEmpty(r.Track.Artists))
+						{
+							option.Song += " - " + r.Track.Artists;
+						}
+					}
+					list.Add(option);
+				}
+			}
+		}
+		catch
+		{
+		}
+		list.Sort((TeammateOption a, TeammateOption b) => a.Actor.CompareTo(b.Actor));
+		return list;
+	}
+
+	internal void ListenToActor(MusicPlayer player, int actor)
+	{
+		if (player == null)
+		{
+			return;
+		}
+		if (!(player.Following && Plugin.IsTeammateApp(player.FollowApp)))
+		{
+			SaveLocalState(player);
+		}
+		if (player.Following)
+		{
+			player.StopFollowing();
+		}
+		player.Stop();
+		preferredActor = actor;
 	}
 
 	private void OnEnable()
@@ -386,7 +465,7 @@ internal class PartyMusic : MonoBehaviour
 		//IL_010a: Unknown result type (might be due to invalid IL or missing references)
 		List<int> list = null;
 		MusicPlayer player = Plugin.Instance.Player;
-		bool flag = (Object)(object)player != (Object)null && player.IsPlaying;
+		bool flag = (Object)(object)player != (Object)null && player.OwnBusy;
 		foreach (Remote value in remotes.Values)
 		{
 			if (Time.unscaledTime - value.LastHeard > 13f)
@@ -518,7 +597,15 @@ internal class PartyMusic : MonoBehaviour
 		float now = Time.unscaledTime;
 		Remote best = null;
 		float bestDist = float.MaxValue;
-		if (followOurs)
+		if (preferredActor >= 0)
+		{
+			Remote pick;
+			if (remotes.TryGetValue(preferredActor, out pick) && pick.Track != null && now - pick.LastHeard <= 13f)
+			{
+				best = pick;
+			}
+		}
+		else if (followOurs)
 		{
 			foreach (Remote value in remotes.Values)
 			{
@@ -534,7 +621,7 @@ internal class PartyMusic : MonoBehaviour
 				}
 			}
 		}
-		if (best == null)
+		if (preferredActor < 0 && best == null)
 		{
 			foreach (Remote value2 in remotes.Values)
 			{
@@ -616,6 +703,67 @@ internal class PartyMusic : MonoBehaviour
 		return "";
 	}
 
+	internal void SaveLocalState(MusicPlayer player)
+	{
+		if (player == null || player.Following)
+		{
+			return;
+		}
+		savedTrack = player.Current;
+		savedPosMs = player.PositionMs;
+		if (player.Queue.Count > 0)
+		{
+			savedQueue = new List<Track>(player.Queue);
+			savedIndex = player.Index;
+		}
+		else
+		{
+			savedQueue = null;
+			savedIndex = -1;
+		}
+	}
+
+	private void RestoreSaved(MusicPlayer player)
+	{
+		List<Track> queue = savedQueue;
+		int index = savedIndex;
+		Track track = savedTrack;
+		long pos = savedPosMs;
+		savedQueue = null;
+		savedIndex = -1;
+		savedTrack = null;
+		savedPosMs = 0L;
+		if (player == null)
+		{
+			return;
+		}
+		if (queue != null && index >= 0 && index < queue.Count)
+		{
+			player.RestoreAndHold(queue, index, pos);
+		}
+		else if (track != null)
+		{
+			player.RestoreAndHold(new List<Track> { track }, 0, pos);
+		}
+	}
+
+	internal void ExitTeammateListen(MusicPlayer player)
+	{
+		if (player == null)
+		{
+			return;
+		}
+		if (player.Following)
+		{
+			player.StopFollowing();
+		}
+		followOurs = false;
+		followActor = -1;
+		followUid = "";
+		preferredActor = -1;
+		RestoreSaved(player);
+	}
+
 	private void StopOurs(MusicPlayer player)
 	{
 		if (followOurs)
@@ -631,15 +779,22 @@ internal class PartyMusic : MonoBehaviour
 
 	private void ResetFollow(MusicPlayer player)
 	{
-		if (savedQueue != null)
+		if (player != null && player.OwnBusy)
 		{
-			// 玩家已经开始加载/播放自己的歌时不要覆盖他的队列
-			if (player != null && !player.OwnBusy && player.Queue.Count == 0)
-			{
-				player.RestoreQueue(savedQueue, savedIndex);
-			}
+			preferredActor = -1;
+		}
+		bool wasFollowing = followOurs;
+		// 只有真正退出一次跟随，且播放器空闲时，才恢复听队友前保存的歌曲（暂停在原进度）
+		if (wasFollowing && player != null && !player.Following && !player.OwnBusy)
+		{
+			RestoreSaved(player);
+		}
+		else
+		{
 			savedQueue = null;
 			savedIndex = -1;
+			savedTrack = null;
+			savedPosMs = 0L;
 		}
 		followOurs = false;
 		followActor = -1;

@@ -587,6 +587,8 @@ internal class PlayerPanel : MonoBehaviour
 
 	private Button playBtn;
 
+	private Button listenBtn;
+
 	private Button repeatBtn;
 
 	private Button prevBtn;
@@ -2922,20 +2924,34 @@ internal class PlayerPanel : MonoBehaviour
 		{
 			mp.Next();
 		});
-		Pill((Transform)(object)val, T("听队友歌", "Teammate"), num + 82f, 20f, 84f, 30f, on: false, () =>
+		listenBtn = Pill((Transform)(object)val, T("听队友歌", "Teammate"), num + 78f, 20f, 108f, 30f, on: false, () =>
 		{
 			if (mp.Following && Plugin.IsTeammateApp(mp.FollowApp))
 			{
-				return;
+				Plugin.Instance.Party.ExitTeammateListen(mp);
 			}
-			if (mp.Following)
+			else
 			{
-				mp.StopFollowing();
-			}
-			mp.Stop();
-			if (Plugin.Instance.Party != null && !Plugin.Instance.Party.AnyPlaying)
-			{
-				Toast(T("队友现在没有在放歌", "No teammate is playing right now"), null, null);
+				List<PartyMusic.TeammateOption> options = Plugin.Instance.Party.Options();
+				if (options.Count == 0)
+				{
+					Toast(T("没有可以听的队友", "No teammates to listen to"), null, null);
+				}
+				else if (options.Count == 1)
+				{
+					if (options[0].HasSong)
+					{
+						Plugin.Instance.Party.ListenToActor(mp, options[0].Actor);
+					}
+					else
+					{
+						Toast(T("这个队友没有在放歌", "That teammate is not playing anything"), null, null);
+					}
+				}
+				else
+				{
+					TeammateMenu(options);
+				}
 			}
 			RefreshHeader();
 			if (tab == 5)
@@ -4518,6 +4534,15 @@ internal class PlayerPanel : MonoBehaviour
 		//IL_0444: Unknown result type (might be due to invalid IL or missing references)
 		Plugin instance = Plugin.Instance;
 		MusicPlayer player = instance.Player;
+		if ((Object)(object)listenBtn != null)
+		{
+			string listenLabel = ((player.Following && Plugin.IsTeammateApp(player.FollowApp)) ? T("退出听队友歌", "Exit listen") : T("听队友歌", "Teammate"));
+			TMP_Text listenText = ((Component)listenBtn).GetComponentInChildren<TMP_Text>(true);
+			if ((Object)(object)listenText != null && listenText.text != listenLabel)
+			{
+				listenText.text = listenLabel;
+			}
+		}
 		Track current = player.Current;
 		((TMP_Text)npTitle).text = ((current != null) ? current.Name : T("还没有在放歌", "Nothing playing"));
 		((TMP_Text)npArtist).text = ((current != null) ? (current.Artists + ((current.Album.Length > 0) ? (" · " + current.Album) : "")) : T("搜一首歌，或者打开歌单", "Search for a song or open a playlist"));
@@ -7736,6 +7761,37 @@ internal class PlayerPanel : MonoBehaviour
 			SetTab(tab);
 		}
 		Toast(T("已退出 ", "Logged out of ") + Sources.Name(id, Chinese));
+	}
+
+	private void TeammateMenu(List<PartyMusic.TeammateOption> options)
+	{
+		ShowPop(600f, 682f, 520f, up: true, (RectTransform r) =>
+		{
+			float y = 6f;
+			foreach (PartyMusic.TeammateOption option in options)
+			{
+				PartyMusic.TeammateOption pick = option;
+				string text = pick.Name + (pick.HasSong ? (" · " + pick.Song) : "");
+				string hint = (pick.HasSong ? (pick.Paused ? T("已暂停", "Paused") : T("正在播放", "Playing")) : T("未播放", "Not playing"));
+				y = PopItem(r, y, "users", text, hint, false, () =>
+				{
+					if (pick.HasSong)
+					{
+						Plugin.Instance.Party.ListenToActor(Plugin.Instance.Player, pick.Actor);
+						RefreshHeader();
+						if (tab == 5)
+						{
+							ShowNow();
+						}
+					}
+					else
+					{
+						Toast(T("这个队友没有在放歌", "That teammate is not playing anything"), null, null);
+					}
+				});
+			}
+			return y + 6f;
+		});
 	}
 
 	private void ShowPop(float x, float y, float w, bool up, Func<RectTransform, float> build)

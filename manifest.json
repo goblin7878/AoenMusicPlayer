@@ -1,8 +1,8 @@
 {
   "name": "AoenMusicPlayer",
-  "version_number": "1.0.2",
+  "version_number": "1.0.5",
   "website_url": "https://github.com/goblin7878/AoenMusicPlayer",
-  "description": "奥恩音乐播放器：在 PEAK 里听网易云 / QQ 音乐 / 酷狗，逐字 3D 歌词漂浮或贴岩壁，贴墙自动拉近、始终面向你；支持音质选择、队友歌声距离和队友歌词同步。In-game music player with word-by-word 3D lyrics, wall pull-in, audio quality and multiplayer lyric sync.",
+  "description": "奥恩音乐播放器：PEAK 内网易云/QQ/酷狗播放器。扫码登录、搜索、歌单、日推；逐字3D歌词、贴岩壁、贴墙自动拉近、始终面向你；9种歌词样式、翻译/简繁、封面取色、播放卡片、低音律动；音质128/192/320k；联机分享、听队友歌（多人选择、退出恢复歌单）、队友歌词同步、距离45m-全图、语音分享；也可跟随电脑音乐软件。",
   "dependencies": [
     "BepInEx-BepInExPack_PEAK-5.4.75301"
   ]
